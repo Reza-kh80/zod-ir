@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/images/zod-ir-logo.png" width="250"  alt="zod-ir logo" />
+  <img src="./assets/images/zod-ir-logo.jpeg" width="250"  alt="zod-ir logo" />
 
   <h1>The Ultimate Zod Utility for Iranian Data Structures</h1>
   <p>
