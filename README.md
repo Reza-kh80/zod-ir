@@ -44,7 +44,7 @@ Building forms and backend pipelines for Iranian applications often requires val
 
 ### Highlights
 
-- **Zero Runtime Dependencies:** Built-in SHA-256, Keccak-256, Mod-97 `BigInt`, Luhn Mod-10, Mod-11, Bech32/Bech32m, and 33-year Jalali math. Tree-shakeable ESM + CJS.
+- **Zero Runtime Dependencies:** Built-in SHA-256, Keccak-256, BLAKE2b, Mod-97 `BigInt`, Luhn Mod-10, Mod-11, Bech32/Bech32m, and 33-year Jalali math. Tree-shakeable ESM + CJS.
 - **Metadata Beyond Booleans:** Extract bank branding & official SVG logos across 32 BINs / 29 Sheba codes, detect mobile carriers (MCI, Irancell, Rightel, Shatel, Taliya), resolve provincial landlines (31 area codes), postal ranges, license plate cities, utility bill amounts, and Jalali leap years.
 - **Built-in `fa` & `en` Locales:** Configure `locale: 'fa' | 'en'` (defaults to `'fa'`) or custom `message` strings on any schema factory.
 - **Persian & Arabic Auto-Normalization:** Use standalone functions directly or wrap schemas with `preprocessNumber()` / `verifyAndNormalize()` to convert Unicode digits (`۰-۹`, `٠-٩`) and Arabic `ي`/`ك` before validation.
@@ -172,9 +172,9 @@ numberToText(2_500_000); // "دو میلیون و پانصد هزار"
 formatCurrency(2_500_000); // "2,500,000"
 ```
 
-### 4. Cryptocurrency Address Checksums (`BTC`, `ETH`, `TRX`)
+### 4. Cryptocurrency Address Checksums (`BTC`, `ETH`, `TRX`, `XNO`)
 
-Zero-dependency cryptographic checksum verification supporting Bitcoin (`Base58Check` P2PKH/P2SH, `Bech32` SegWit v0, `Bech32m` Taproot `bc1p...` BIP-350), Ethereum (`EIP-55` Keccak-256), and Tron (`TRC20` Base58Check):
+Zero-dependency cryptographic checksum verification supporting Bitcoin (`Base58Check` P2PKH/P2SH, `Bech32` SegWit v0, `Bech32m` Taproot `bc1p...` BIP-350), Ethereum (`EIP-55` Keccak-256), Tron (`TRC20` Base58Check), and Nano (`XNO` BLAKE2b):
 
 ```typescript
 import * as z from 'zod';
@@ -193,6 +193,9 @@ getCryptoInfo('bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297');
 
 getCryptoInfo('0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
 // { ticker: "ETH", network: "ERC20", isValid: true, warning: "Checksummed" }
+
+getCryptoInfo('nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3');
+// { ticker: "XNO", network: "NANO", isValid: true }
 
 isCryptoAddress('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'TRX'); // true
 ```
@@ -246,7 +249,7 @@ getJalaliDateInfo('1403/12/30');
 | `zToman` | Parses numbers, commas, and Persian words | `BaseOptions & { min?: number; max?: number }` |
 | `zRial` | Exported alias of `zToman` | `BaseOptions & { min?: number; max?: number }` |
 | `zCurrencyRich` | Transforms amount to `{ value, formatted, text }` | `BaseOptions & { min?: number; max?: number }` |
-| `zCrypto` | Native `BTC`, `ETH`, and `TRX` wallet validation | `BaseOptions & { ticker?: 'BTC' \| 'ETH' \| 'TRX' }` |
+| `zCrypto` | Native `BTC`, `ETH`, `TRX`, and `XNO` wallet validation | `BaseOptions & { ticker?: 'BTC' \| 'ETH' \| 'TRX' \| 'XNO' }` |
 | `zBillId` | 6–13 digit utility Bill ID (Mod-11) | `BaseOptions` |
 | `zPaymentId` | 6–13 digit Payment ID | `BaseOptions` |
 | `zPlateNumber` | Iranian vehicle plate validation | `BaseOptions` |

@@ -112,10 +112,63 @@ describe("Crypto Validations", () => {
     expect(isCryptoAddress(invalidLength41)).toBe(false);
   });
 
+  it("should validate Nano (XNO) addresses correctly", () => {
+    const validNanoGenesis =
+      "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3";
+    const validNanoBurn =
+      "nano_1111111111111111111111111111111111111111111111111111hifc8npp";
+    const validXrbGenesis =
+      "xrb_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3";
+
+    expect(isCryptoAddress(validNanoGenesis)).toBe(true);
+    expect(isCryptoAddress(validNanoGenesis, "XNO")).toBe(true);
+    expect(isCryptoAddress(validNanoGenesis, "BTC")).toBe(false);
+    expect(isCryptoAddress(validNanoBurn)).toBe(true);
+    expect(isCryptoAddress(validNanoBurn, "XNO")).toBe(true);
+    expect(isCryptoAddress(validXrbGenesis)).toBe(true);
+    expect(isCryptoAddress(validXrbGenesis, "XNO")).toBe(true);
+
+    const genesisInfo = getCryptoInfo(validNanoGenesis);
+    expect(genesisInfo?.ticker).toBe("XNO");
+    expect(genesisInfo?.network).toBe("NANO");
+    expect(genesisInfo?.isValid).toBe(true);
+
+    const xrbInfo = getCryptoInfo(validXrbGenesis);
+    expect(xrbInfo?.ticker).toBe("XNO");
+    expect(xrbInfo?.network).toBe("NANO");
+    expect(xrbInfo?.isValid).toBe(true);
+
+    const invalidChecksumNano =
+      "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr4";
+    expect(isCryptoAddress(invalidChecksumNano)).toBe(false);
+    expect(isCryptoAddress(invalidChecksumNano, "XNO")).toBe(false);
+    expect(getCryptoInfo(invalidChecksumNano)?.isValid).toBe(false);
+
+    const invalidKeyCharNano =
+      "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3".replace(
+        "t6k",
+        "t7k"
+      );
+    expect(isCryptoAddress(invalidKeyCharNano)).toBe(false);
+    expect(getCryptoInfo(invalidKeyCharNano)?.isValid).toBe(false);
+
+    const invalidFirstCharNano =
+      "nano_4111111111111111111111111111111111111111111111111111hifc8npp";
+    expect(isCryptoAddress(invalidFirstCharNano)).toBe(false);
+
+    const invalidAlphabetNano =
+      "nano_111111111111111111111111111111111111111111111111111lhifc8npp";
+    expect(isCryptoAddress(invalidAlphabetNano)).toBe(false);
+
+    const invalidUppercaseNano = validNanoGenesis.toUpperCase();
+    expect(isCryptoAddress(invalidUppercaseNano)).toBe(false);
+  });
+
   it("should reject invalid addresses", () => {
     expect(isCryptoAddress("InvalidAddress123")).toBe(false);
     expect(isCryptoAddress("T123456")).toBe(false);
     expect(isCryptoAddress("0x123")).toBe(false);
+    expect(isCryptoAddress("nano_123")).toBe(false);
     expect(isCryptoAddress("")).toBe(false);
     expect(getCryptoInfo("")).toBeNull();
   });
@@ -125,6 +178,7 @@ describe("Crypto Validations", () => {
     const trxSchema = zCrypto({ ticker: "TRX" });
     const ethSchema = zCrypto({ ticker: "ETH" });
     const btcSchema = zCrypto({ ticker: "BTC" });
+    const xnoSchema = zCrypto({ ticker: "XNO" });
 
     const validTrx = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
     const invalidTrx = "TR7NHqjeKQaGTCi8q8ZY4pL8otSzgjLj6t";
@@ -132,13 +186,19 @@ describe("Crypto Validations", () => {
     const invalidEth = "0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
     const validBtc = "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0";
     const invalidBtc = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wla";
+    const validXno =
+      "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3";
+    const invalidXno =
+      "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr4";
 
     expect(generalSchema.safeParse(validTrx).success).toBe(true);
     expect(generalSchema.safeParse(validEth).success).toBe(true);
     expect(generalSchema.safeParse(validBtc).success).toBe(true);
+    expect(generalSchema.safeParse(validXno).success).toBe(true);
     expect(generalSchema.safeParse(invalidTrx).success).toBe(false);
     expect(generalSchema.safeParse(invalidEth).success).toBe(false);
     expect(generalSchema.safeParse(invalidBtc).success).toBe(false);
+    expect(generalSchema.safeParse(invalidXno).success).toBe(false);
 
     expect(trxSchema.safeParse(validTrx).success).toBe(true);
     expect(trxSchema.safeParse(validEth).success).toBe(false);
@@ -151,5 +211,9 @@ describe("Crypto Validations", () => {
     expect(btcSchema.safeParse(validBtc).success).toBe(true);
     expect(btcSchema.safeParse(validTrx).success).toBe(false);
     expect(btcSchema.safeParse(invalidBtc).success).toBe(false);
+
+    expect(xnoSchema.safeParse(validXno).success).toBe(true);
+    expect(xnoSchema.safeParse(validBtc).success).toBe(false);
+    expect(xnoSchema.safeParse(invalidXno).success).toBe(false);
   });
 });
