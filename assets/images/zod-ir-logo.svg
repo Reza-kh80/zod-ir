@@ -1,0 +1,56 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="zir-frame-l" x1="8" y1="8" x2="32" y2="59" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E40AF"/>
+    </linearGradient>
+    <linearGradient id="zir-frame-r" x1="32" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="zir-z-top" x1="17" y1="18" x2="45" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="zir-z-diag" x1="45" y1="18" x2="18" y2="43" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9"/>
+      <stop offset="48%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="zir-z-check" x1="18" y1="42" x2="49" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <path
+    d="M31.2 4.6L10.4 13.5C9.5 13.9 9 14.8 9 15.8V26.2L15.2 23.6V18.3L31.2 11.4V4.6Z"
+    fill="url(#zir-frame-l)"
+  />
+  <path
+    d="M9 30.8V35.2C9 46.9 18.2 55.2 31.2 59.5V52.4C22 48.6 15.2 42.3 15.2 34.8V28.2L9 30.8Z"
+    fill="url(#zir-frame-l)"
+  />
+  <path
+    d="M32.8 4.6L53.6 13.5C54.5 13.9 55 14.8 55 15.8V23.4L48.8 26V18.3L32.8 11.4V4.6Z"
+    fill="url(#zir-frame-r)"
+  />
+  <path
+    d="M55 28.4V35.2C55 46.9 45.8 55.2 32.8 59.5V52.4C42 48.6 48.8 42.3 48.8 34.8V31L55 28.4Z"
+    fill="url(#zir-frame-r)"
+  />
+  <path
+    d="M19.5 18.5H45.2L40.4 24.4H17.2L19.5 18.5Z"
+    fill="url(#zir-z-top)"
+  />
+  <path
+    d="M45.2 18.5L26.4 42.2H18.4L37.2 18.5H45.2Z"
+    fill="url(#zir-z-diag)"
+  />
+  <path
+    d="M18.4 36.4H35.6L43.2 29.2L47.6 33.4L37.9 42.6C37.2 43.3 36.3 43.6 35.3 43.6H18.4V36.4Z"
+    fill="url(#zir-z-check)"
+  />
+</svg>

@@ -1,6 +1,11 @@
 name: RELEASE
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'package.json'
   workflow_dispatch:
     inputs:
       version:
@@ -11,6 +16,10 @@ on:
           - patch
           - minor
           - major
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -36,29 +45,55 @@ jobs:
         uses: pnpm/action-setup@41ff72655975bd51cab0327fa583b6e92b6d3061 # v4.2.0
 
       - name: Install the Dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Configure Git
         run: |
           git config user.name "${{ github.actor }}"
           git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
 
-      - name: Bump the Version & Create a New Tag
+      - name: Determine & Tag Release Version
         id: version
         run: |
-          new_version=$(npm version ${{ github.event.inputs.version }} --no-git-tag-version)
-          git commit -am "chore: release $new_version"
-          git tag -am "Release $new_version" $new_version
-          git push --follow-tags
-          echo "tag=$new_version" >> $GITHUB_OUTPUT
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            new_version=$(npm version "${{ github.event.inputs.version }}" --no-git-tag-version)
+            git commit -am "chore: release $new_version"
+            git tag -am "Release $new_version" "$new_version"
+            git push --follow-tags
+            echo "tag=$new_version" >> "$GITHUB_OUTPUT"
+            echo "version=${new_version#v}" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          else
+            pkg_ver=$(node -p "require('./package.json').version")
+            published_ver=$(npm view "zod-ir@${pkg_ver}" version 2>/dev/null || true)
+            if [ "$published_ver" = "$pkg_ver" ]; then
+              echo "Version $pkg_ver is already published on npm. Skipping release."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            new_tag="v${pkg_ver}"
+            if ! git rev-parse "$new_tag" >/dev/null 2>&1; then
+              git tag -am "Release $new_tag" "$new_tag"
+              git push origin "refs/tags/$new_tag"
+            fi
+            echo "tag=$new_tag" >> "$GITHUB_OUTPUT"
+            echo "version=$pkg_ver" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Package Checks
+        if: steps.version.outputs.should_release == 'true'
+        run: pnpm run lint && pnpm run check:types && pnpm run test run && pnpm run build && pnpm run check:exports
 
       - name: Publish to NPM
+        if: steps.version.outputs.should_release == 'true'
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Generate a Changelog Based on Conventional Commits
         id: changelog
+        if: steps.version.outputs.should_release == 'true'
         uses: requarks/changelog-action@b78a3354a01f4a1affb484b9264b506a815c46b1 # v1.10.3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -68,6 +103,7 @@ jobs:
           restrictToTypes: feat,perf,fix,docs,refactor
 
       - name: Create a Draft GitHub Release
+        if: steps.version.outputs.should_release == 'true'
         uses: ncipollo/release-action@b7eabc95ff50cbeeedec83973935c8f306dfcd0b # v1.20.0
         with:
           draft: true
@@ -77,3 +113,14 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ steps.version.outputs.tag }}
           body: ${{ steps.changelog.outputs.changes }}
+
+      - name: Trigger Docs Repository Sync (zod-ir-docs)
+        if: steps.version.outputs.should_release == 'true' && secrets.DOCS_SYNC_TOKEN != ''
+        continue-on-error: true
+        run: |
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${{ secrets.DOCS_SYNC_TOKEN }}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/Reza-kh80/zod-ir-docs/dispatches \
+            -d "{\"event_type\":\"zod-ir-released\",\"client_payload\":{\"version\":\"${{ steps.version.outputs.version }}\"}}"

@@ -1,14 +1,18 @@
 <div align="center">
-  <img src="./assets/images/zod-ir-logo.jpeg" width="250"  alt="zod-ir logo" />
+  <img src="./assets/images/zod-ir-logo.svg" width="96" height="96" alt="zod-ir logo" />
 
-  <h1>The Ultimate Zod Utility for Iranian Data Structures</h1>
+  <h1>zod-ir — The Ultimate Zod Utility for Iranian Data Structures</h1>
   <p>
-    Validation for national code, bank cards, Sheba, bills, license plates, crypto, etc.
+    Type-safe validation, Persian/Arabic normalization &amp; rich metadata extraction for Zod v3 and v4.
     <br />
-    Lightweight • Zero Dependencies • Type-safe.
+    Zero Dependencies • Isomorphic (Node.js &amp; Browser) • Built-in <code>fa</code> / <code>en</code> Locales.
   </p>
 
-📖 [Read the Full Documentation on daxra.ir](https://daxra.ir/docs/zod-ir)
+  <p>
+    <a href="https://zod-ir.ir">Documentation &amp; Playground (zod-ir.ir)</a> ·
+    <a href="https://www.npmjs.com/package/zod-ir">npm Package</a> ·
+    <a href="https://paasta.cloud">Sponsored by Paasta Cloud</a>
+  </p>
 
   <div>
     <a href="https://www.npmjs.com/package/zod-ir">
@@ -34,285 +38,259 @@
 
 <br />
 
-## Why zod-ir? 🚀
+## Why `zod-ir`?
 
-Building forms for Iranian applications often involves validating specific local data structures like national codes, bank cards, and Sheba numbers. `zod-ir` seamlessly integrates these validations into **Zod**, while also offering powerful **Data Extraction** tools and a superior **Developer Experience**.
+Building forms and backend pipelines for Iranian applications often requires validating local identifiers (National ID, Sheba IBAN, Shetab bank cards, license plates, Jalali dates, utility bills) alongside normalizing Persian/Arabic keyboard numerals. `zod-ir` integrates directly with **Zod (`^3.0.0 || ^4.0.0`)** and also exports every validator, boolean guard, formatter, and metadata extractor as standalone functions.
 
-### Key Features ✨
+### Highlights
 
-- 🧠 **Smart Extraction:** go beyound validation and extract metadata. (get bank name from card number and city from landline/postal code).
-- 🛠 **Standalone & Reusable:** Use validators either inside Zod schemas or as standalone utility functions.
-- ⚡ **Zero Dependencies:** No heavy dependencies— lightweight and tree-shakeable.
-- 🔗 **Compatibility:** Fully compatible with your existing Zod version (v3 and v4).
-- 🧪 **Battle-Tested:** 100% test coverage for critical algorithms (national code, IBAN, etc.).
-
-### Feature Highlights 🌟
-
-- **Smart Financial:** auto-detects **card number** vs. **Sheba (IBAN)** and returns the corresponding bank info and logo.
-- **Jalali Date:** validates Persian dates with precise **Leap Year (Kabisa)** calculation.
-- **Crypto Support:** native validation for **TRC20**, **ERC20**, and **Bitcoin**.
-- **Vehicle:** validates license plates and detects **province/city**.
-- **Contact:** smartly detect the phone number operator (MCI, Irancell), **landline**, and postal code (smart city detection).
+- **Zero Runtime Dependencies:** Built-in SHA-256, Keccak-256, Mod-97 `BigInt`, Luhn Mod-10, Mod-11, Bech32/Bech32m, and 33-year Jalali math. Tree-shakeable ESM + CJS.
+- **Metadata Beyond Booleans:** Extract bank branding & official SVG logos across 32 BINs / 29 Sheba codes, detect mobile carriers (MCI, Irancell, Rightel, Shatel, Taliya), resolve provincial landlines (31 area codes), postal ranges, license plate cities, utility bill amounts, and Jalali leap years.
+- **Built-in `fa` & `en` Locales:** Configure `locale: 'fa' | 'en'` (defaults to `'fa'`) or custom `message` strings on any schema factory.
+- **Persian & Arabic Auto-Normalization:** Use standalone functions directly or wrap schemas with `preprocessNumber()` / `verifyAndNormalize()` to convert Unicode digits (`۰-۹`, `٠-٩`) and Arabic `ي`/`ك` before validation.
 
 ---
 
-## Installation 📦
+## Installation
 
 ```bash
-npm install zod zod-ir
-# or
 pnpm add zod zod-ir
 # or
+npm install zod zod-ir
+# or
 yarn add zod zod-ir
+# or
+bun add zod zod-ir
 ```
 
-## Usage: Standalone Mode (Utilities) ⚒️
+---
 
-You don't need to use Zod! zod-ir exports all validation logic as pure functions—perfect for backend utilities or non-form logic.
+## Standalone Mode (Without Zod)
+
+Every rule and metadata extractor is exported directly for backend helpers, database hooks, or non-Zod flows:
 
 ```typescript
-import { isMelliCode, getBankInfo, getLandlineInfo } from 'zod-ir';
+import {
+  isMelliCode,
+  getBankInfo,
+  getLandlineInfo,
+  verifyAndNormalize,
+} from 'zod-ir';
 
-// Validate national code anywhere
-if (isMelliCode('0023456789')) {
-  console.log('Valid user.');
+verifyAndNormalize('۰۰۸۴۵۷۵۹۴۸ ك ي'); // "0084575948 ک ی"
+
+if (isMelliCode('0084575948')) {
+  console.log('Valid national code');
 }
 
-// Extract details from bank card number
-const bank = getBankInfo('6219861012345678');
-console.log(bank.name); // "Saman"
-console.log(bank.color); // "#46a0e6"
+const bank = getBankInfo('6219861012345673');
+// { name: "Saman", label: "سامان", color: "#006DB6", logo: ".../saman.svg", formatted: "6219-8610-1234-5673" }
 
-// Extract location from landline phone number
 const location = getLandlineInfo('02122334455');
-console.log(location.province_fa); // "تهران"
+// { province: "Tehran", city: "Tehran", province_fa: "تهران", city_fa: "تهران" }
 ```
 
-## Usage: Zod Schema Mode 💡
+---
 
-1. Smart Contact and Address <br />
-   Validate landlines and postal codes, and automatically extract province/city in both Persian and English.
+## Zod Schema Examples
 
-```typescript
-import * as z from 'zod';
-import { zLandline, zPostalCode, getLandlineInfo, getPostalCodeInfo } from 'zod-ir';
-
-const ValidationSchema = z.object({
-  phone: zLandline({ message: 'Invalid landline number.' }),
-  zip: zPostalCode(),
-});
-
-const phoneInfo = getLandlineInfo('02122334455');
-console.log(phoneInfo);
-/*
-  {
-    province: "Tehran",
-    city: "Tehran",
-    province_fa: "تهران",
-    city_fa: "تهران"
-  }
-*/
-
-// Extract metadata from postal code (smart range matching)
-const zipInfo = getPostalCodeInfo('8391853612');
-/*
-  {
-    province: { name: "اصفهان", slug: "Isfahan" },
-    city: { name_fa: "نائین", name_en: "Naein" }
-  }
-*/
-```
-
-2. Smart Financial Validation <br />
-   Don't ask users for either card number or Sheba—use `zFinancial` to accept both!
-
-```typescript
-import * as z from 'zod';
-import { zFinancial, getFinancialInfo } from 'zod-ir';
-
-const ValidationSchema = z.object({
-  destination: zFinancial({ message: 'Invalid card number or Sheba.' }),
-});
-
-// Extract metadata (bank name, Logo, type)
-const info = getFinancialInfo('6037991155667788');
-// OR
-const infoSheba = getFinancialInfo('IR120170000000123456789012');
-
-console.log(info);
-/*
-  {
-    type: "card", // or "sheba"
-    isValid: true,
-    bank: {
-      name: "Melli",
-      label: "ملی",
-      color: "#EF3F3E",
-      logo: "https://.../melli.svg",
-      formatted: "6037-9911-..."
-    }
-  }
-*/
-```
-
-3. Crypto Wallet Validation <br />
-   Perfect for Fintech and exchange apps. Supports TRC20 (USDT), ERC20, and BTC.
-
-```typescript
-import { zCrypto, getCryptoInfo } from 'zod-ir';
-
-const ValidationSchema = z.object({
-  // Accept any valid wallet (TRX, ETH, BTC)
-  anyWallet: zCrypto(),
-
-  // Strict: only accept Tether (TRC20)
-  usdtWallet: zCrypto({
-    ticker: 'TRX',
-    message: 'Only TRC20 addresses are allowed.',
-  }),
-});
-
-const details = getCryptoInfo('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
-console.log(details);
-/*
-  {
-    ticker: "TRX",
-    network: "TRC20",
-    isValid: true
-  }
-*/
-```
-
-4. Jalali Date Validation <br />
-   Validates Persian dates mathematically, checking days in each month and leap years.
-
-```typescript
-import { zJalaliDate } from 'zod-ir';
-
-const ValidationSchema = z.object({
-  birthDate: zJalaliDate({ message: 'Invalid date.' }),
-});
-
-// ✅ Valid (Leap Year)
-ValidationSchema.parse({ birthDate: '1403/12/30' });
-
-// ❌ Invalid (1402 is not a Leap Year)
-ValidationSchema.parse({ birthDate: '1402/12/30' });
-```
-
-5. Comprehensive Form Example <br />
-   A full registration form handling Auto-fix (Persian digits), Mobile, and National Code.
+### 1. Identity, Contact & Address
 
 ```typescript
 import * as z from 'zod';
 import {
   zMelliCode,
+  zShenaseMelli,
+  zPassport,
   zIranianMobile,
-  zCardNumber,
-  zBillId,
-  zPaymentId,
-  zPlateNumber,
-  preprocessNumber, // Converts "۱۲۳" to 123
+  zLandline,
+  zPostalCode,
+  getMobileOperator,
+  getPostalCodeInfo,
+  preprocessNumber,
 } from 'zod-ir';
 
 const UserSchema = z.object({
-  // Auto-convert Persian digits before validation
-  nationalCode: preprocessNumber(zMelliCode()),
-
+  nationalId: preprocessNumber(zMelliCode({ locale: 'en' })),
+  companyId: zShenaseMelli({ locale: 'en' }),
+  passport: zPassport(),
   mobile: zIranianMobile({ strictZero: true }),
-  card: zCardNumber(),
-  plate: zPlateNumber(), // e.g., "12م345-11"
-
-  // Utility Bill
-  billId: zBillId(),
-  paymentId: zPaymentId(),
+  phone: zLandline({ message: 'Invalid landline number.' }),
+  postalCode: zPostalCode(),
 });
+
+const carrier = getMobileOperator('09123456789');
+// { name: "MCI", label: "همراه اول", logo: "https://cdn.jsdelivr.net/.../mci.svg" }
+
+const zipInfo = getPostalCodeInfo('5133112345');
+// { province: { name: "آذربایجان شرقی", slug: "East_Azerbaijan" }, city: { name_fa: "تبریز", name_en: "Tabriz" } }
 ```
 
-6. Smart Currency ₿ <br />
-   Automatically validates, parses, and formats currency input. It handles Persian text, numbers, and formatted strings (mixed).
+### 2. Banking & Unified Financial Validation
 
 ```typescript
-import { zToman, transformToCurrency, numberToText } from 'zod-ir';
+import * as z from 'zod';
+import {
+  zCardNumber,
+  zSheba,
+  zFinancial,
+  getFinancialInfo,
+} from 'zod-ir';
 
-const ValidationSchema = z.object({
-  // Accepts inputs such as "2.5 میلیون" ,"2,500,000" ,"دو میلیون و پانصد"
-  price: zToman({
-    min: 1000,
-    max: 50_000_000,
-    message: 'Amount must be between 1,000 and 50 Million Tomans.',
+const PaymentSchema = z.object({
+  card: zCardNumber({ locale: 'en' }),
+  iban: zSheba({ locale: 'en' }),
+  destination: zFinancial({ message: 'Invalid card number or Sheba IBAN.' }),
+});
+
+const info = getFinancialInfo('IR820540102680020817909002');
+// { type: "sheba", isValid: true, bank: { name: "Parsian", label: "پارسیان", color: "#B3282D", logo: ".../parsian.svg", formatted: "IR820540102680020817909002" } }
+```
+
+### 3. Smart Currency & Persian Text Numerals
+
+```typescript
+import {
+  zToman,
+  zRial,
+  zCurrencyRich,
+  transformToCurrency,
+  numberToText,
+  formatCurrency,
+} from 'zod-ir';
+
+const priceSchema = zToman({ min: 1_000, max: 50_000_000, locale: 'en' });
+const rialSchema = zRial({ min: 10_000 });
+const richSchema = zCurrencyRich({ min: 1_000 });
+
+priceSchema.parse('2 میلیون و پانصد هزار'); // 2500000
+richSchema.parse(1_500_000);
+// { value: 1500000, formatted: "1,500,000", text: "یک میلیون و پانصد هزار" }
+
+transformToCurrency('سی صد'); // 300
+numberToText(2_500_000); // "دو میلیون و پانصد هزار"
+formatCurrency(2_500_000); // "2,500,000"
+```
+
+### 4. Cryptocurrency Address Checksums (`BTC`, `ETH`, `TRX`)
+
+Zero-dependency cryptographic checksum verification supporting Bitcoin (`Base58Check` P2PKH/P2SH, `Bech32` SegWit v0, `Bech32m` Taproot `bc1p...` BIP-350), Ethereum (`EIP-55` Keccak-256), and Tron (`TRC20` Base58Check):
+
+```typescript
+import * as z from 'zod';
+import { zCrypto, isCryptoAddress, getCryptoInfo } from 'zod-ir';
+
+const WalletSchema = z.object({
+  anyWallet: zCrypto(),
+  usdtTrc20: zCrypto({
+    ticker: 'TRX',
+    message: 'Only TRC20 addresses are allowed.',
   }),
 });
 
-// --- Utility Functions for UI ---
+getCryptoInfo('bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297');
+// { ticker: "BTC", network: "BITCOIN", isValid: true }
 
-// Convert text/mixed to number (useful for database storage)
-console.log(transformToCurrency('2 میلیون و پانصد')); // 2500000
-console.log(transformToCurrency('سی صد')); // 300 (Auto-fixes typos)
+getCryptoInfo('0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
+// { ticker: "ETH", network: "ERC20", isValid: true, warning: "Checksummed" }
 
-// Convert number to Persian text (useful for UI display)
-console.log(numberToText(2500000)); // "دو میلیون و پانصد هزار"
+isCryptoAddress('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'TRX'); // true
 ```
 
-## Metadata Helpers 🛠️
+### 5. Utility Bills, Vehicle Plates & Jalali Calendar
 
-zod-ir isn't just for validation—it also provides rich metadata for your UI.
-| Function | Return Type | Description |
-| :------------------------ | :--------------------------- | ------------------------------------------------------ |
-| `getFinancialInfo(val)` | `{ type, bank, isValid }` | Smart! Detects card or Sheba, returns bank logo/color. |
-| `getBankInfo(card)` | `{ name, label, logo, ... }` | Details for card numbers. |
-| `getCryptoInfo(addr)` | `{ ticker, network }` | Detects TRC20, ERC20, and BTC networks. |
-| `getMobileOperator(num)` | `{ name, label, logo }` | Returns the operator (MCI, Irancell) and the Logo. |
-| `getBillInfo(id, payId)` | `{ type, amount, ... }` | Bill type (water, gas), amount calculation, validity. |
-| `getPlateInfo(plate)` | `{ province, city }` | Province and city of the license plate. |
-| `getJalaliDateInfo(date)` | `{ year, month, isLeap }` | Deconstructs Jalali date and checks for Leap Years. |
-| `getLandlineInfo(num)` | `{ province, city, ... }` | Returns province/city (FA & EN) for landlines. |
-| `getPostalCodeInfo(code)` | `{ province, city }` | Returns province/city based on the postal code. |
+```typescript
+import {
+  zBillId,
+  zPaymentId,
+  isPaymentIdValid,
+  getBillInfo,
+  zPlateNumber,
+  getPlateInfo,
+  zJalaliDate,
+  getJalaliDateInfo,
+} from 'zod-ir';
 
-## API Reference 📚
+zBillId().safeParse('4172403661147'); // { success: true, ... }
+isPaymentIdValid('10141616', '4172403661147'); // true
+getBillInfo('4172403661147', '10141616');
+// { type: { label: "تلفن ثابت", slug: "phone", color: "#273c75", logo: ".../phone.svg" }, amount: 101000, isValid: true }
 
-Identity & Contact
-| Validator | Description |
-| :--------------- | :------------------------------- |
-| `zMelliCode` | National code (Melli code) |
-| `zShenaseMelli` | Legal person ID (company) |
-| `zPassport` | Iranian passport |
-| `zIranianMobile` | Mobile number (09xx, +989xx) |
-| `zPostalCode` | 10-digit postal code |
-| `zLandline` | Landline phone number (021xx...) |
+zPlateNumber().safeParse('12ب345-11');
+getPlateInfo('12ب345-11');
+// { province: "تهران", city: "تهران (شهر)", isValid: true }
 
-Financial & Assets
-| Validator | Description |
-| :------------- | :----------------------------------------- |
-| `zFinancial` | Smart input (card number or Sheba) |
-| `zCardNumber` | Bank card number (16 digits) |
-| `zSheba` | IBAN (Sheba) |
-| `zCrypto` | Crypto wallet (TRX, ETH, BTC) |
-| `zBillId` | Utility bill ID |
-| `zPaymentId` | Utility payment ID |
-| `zPlateNumber` | Vehicle license plate |
-| `zJalaliDate` | Persian date (YYYY/MM/DD) |
-| `zToman` | Automatically validates the currency input |
+zJalaliDate().safeParse('1403/12/30'); // valid leap year
+zJalaliDate().safeParse('1402/12/30'); // invalid non-leap year
+getJalaliDateInfo('1403/12/30');
+// { year: 1403, month: 12, day: 30, isValid: true, isLeap: true }
+```
 
-## Versining Policy 🏷️
+---
 
-This project adheres to [The Semantic Versioning Standard](https://semver.org).
+## Complete API Index
 
-## Contributing 🤝🏻
+### Zod Schema Factories (`17`)
 
-Any form of contribution is always appreciated! Please refer to the [CONTRIBUTING.md](CONTRIBUTING.md) file.
+| Export | Description | Options |
+| :--- | :--- | :--- |
+| `zMelliCode` | 10-digit National ID (Mod-11) | `BaseOptions` |
+| `zShenaseMelli` | 11-digit Legal Entity ID (positional Mod-11) | `BaseOptions` |
+| `zPassport` | Iranian passport (`[A-Za-z][0-9]{8,9}`) | `BaseOptions` |
+| `zIranianMobile` | Iranian mobile number (`09xx`, `+989xx`, `9xx`) | `BaseOptions & { strictZero?: boolean \| 'optional' }` |
+| `zLandline` | 11-digit provincial landline (31 area codes) | `BaseOptions` |
+| `zPostalCode` | 10-digit non-zero-start postal code | `BaseOptions` |
+| `zCardNumber` | 16-digit Shetab card (Luhn Mod-10) | `BaseOptions` |
+| `zSheba` | 26-char `IR` IBAN (ISO 7064 Mod-97 `BigInt`) | `BaseOptions` |
+| `zFinancial` | Unified Card number or Sheba IBAN validator | `BaseOptions` |
+| `zToman` | Parses numbers, commas, and Persian words | `BaseOptions & { min?: number; max?: number }` |
+| `zRial` | Exported alias of `zToman` | `BaseOptions & { min?: number; max?: number }` |
+| `zCurrencyRich` | Transforms amount to `{ value, formatted, text }` | `BaseOptions & { min?: number; max?: number }` |
+| `zCrypto` | Native `BTC`, `ETH`, and `TRX` wallet validation | `BaseOptions & { ticker?: 'BTC' \| 'ETH' \| 'TRX' }` |
+| `zBillId` | 6–13 digit utility Bill ID (Mod-11) | `BaseOptions` |
+| `zPaymentId` | 6–13 digit Payment ID | `BaseOptions` |
+| `zPlateNumber` | Iranian vehicle plate validation | `BaseOptions` |
+| `zJalaliDate` | Jalali date & 33-year leap cycle check | `BaseOptions` |
 
-## Credits 🙏🏻
+### Standalone Validators (`14`), Metadata Extractors (`9`) & Helpers (`5`)
 
-Bank and operator logos are courtesy of [Zegond's Logos Project](https://github.com/zegond).
+- **Boolean Guards:** `isMelliCode`, `isShenaseMelli`, `isPassport`, `isIranianMobile`, `isLandline`, `isPostalCode`, `isCardNumber`, `isSheba`, `isFinancialValue`, `isCryptoAddress`, `isBillIdValid`, `isPaymentIdValid`, `isPlateNumber`, `isJalaliDate`
+- **Metadata Extractors:** `getBankInfo`, `getFinancialInfo`, `getMobileOperator`, `getLandlineInfo`, `getPostalCodeInfo`, `getCryptoInfo`, `getBillInfo`, `getPlateInfo`, `getJalaliDateInfo`
+- **Normalizers & Formatters:** `preprocessNumber`, `verifyAndNormalize`, `transformToCurrency`, `numberToText`, `formatCurrency`
+- **TypeScript Types (`10`):** `BaseOptions`, `BankInfo`, `FinancialInfo`, `OperatorInfo`, `PostalCodeInfo`, `LandlineInfo`, `CryptoInfo`, `BillInfo`, `PlateInfo`, `JalaliDateInfo`
 
-## Funding 🌱
+---
 
-`zod-ir` is an open-source project and free to use. If it saved you some time and you'd like to say thanks, you can support its development via crypto currency transactions. It's completely optional and highly appreciated!
+## Versioning Policy
+
+This project adheres to [Semantic Versioning](https://semver.org).
+
+## Contributing
+
+Contributions are always welcome! Please review [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits & Sponsor
+
+- Bank, utility bill, and mobile operator SVGs are courtesy of [Zegond's Logos Project](https://github.com/zegond).
+- Infrastructure & documentation hosting sponsored by **[Paasta Cloud](https://paasta.cloud)**.
+
+<p>
+  <a href="https://paasta.cloud" target="_blank" rel="noopener noreferrer">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/images/paasta-cloud-logo-light.png" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/images/paasta-cloud-logo.png" />
+      <img src="./assets/images/paasta-cloud-logo.png" height="28" alt="Paasta Cloud — پاستا کلود" />
+    </picture>
+  </a>
+</p>
+
+## Funding
+
+`zod-ir` is free and open-source software. If it saves you engineering time and you wish to support maintenance:
 
 - **USDT (TRC20) / TRX:** `TWtnFa4xpvH9BvciSzw4hqXUDCibWhcYxX`
 - **Bitcoin:** `bc1qf2ry7mpnvncwapgu0al3wkxm4jxecac3s3pmf0`
 
-## License 📃
+## License
 
-[MIT](LICENSE) License © 2026-PRESENT — [Reza Kheradmandi](https://github.com/Reza-kh80)
+[MIT](LICENSE) © 2026-PRESENT — [Reza Kheradmandi](https://rezakh.ir)

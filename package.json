@@ -1,6 +1,6 @@
 {
   "name": "zod-ir",
-  "version": "1.6.10",
+  "version": "1.6.11",
   "license": "MIT",
   "description": "Zod validators for Iranian data types such as Melli/national code, sheba, phone, passport, etc.",
   "keywords": [
@@ -23,7 +23,7 @@
     "national-code",
     "license-plate"
   ],
-  "homepage": "https://daxra.ir/docs/zod-ir",
+  "homepage": "https://zod-ir.ir",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Reza-kh80/zod-ir.git"
@@ -34,7 +34,7 @@
   "author": {
     "name": "Reza Kheradmandi",
     "email": "r.kheradmandi70@gmail.com",
-    "url": "https://github.com/Reza-kh80"
+    "url": "https://rezakh.ir"
   },
   "funding": "https://github.com/Reza-kh80/zod-ir#funding",
   "files": [
